@@ -96,10 +96,41 @@
     return null;
   }
 
-  function findInteractiveAncestor(el) {
+  // A link whose only job is to show the picture it wraps: its href names the
+  // same file as the image (GitHub wraps every README image in a link to its
+  // blob page; CMSs link thumbnails to the file itself). Following it shows the
+  // same picture, worse, so the viewer may take the click instead. Not when the
+  // link carries its own lightbox hooks or inline handler, and not on
+  // Ctrl/Cmd/Shift-clicks, which mean "open in a new tab or window".
+  const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|bmp|svg|tiff?|jxl|heic)$/i;
+  function fileName(url) {
+    try {
+      const path = new URL(url, location.href).pathname;
+      return decodeURIComponent(path.slice(path.lastIndexOf('/') + 1)).toLowerCase();
+    } catch (e) { return ''; }
+  }
+  function isSelfImageLink(el, imgUrl, e) {
+    if (!imgUrl || el.tagName !== 'A' || !el.hasAttribute('href')) return false;
+    if (e && (e.ctrlKey || e.metaKey || e.shiftKey)) return false;
+    if (el.getAttribute('role') || el.hasAttribute('download')) return false;
+    for (const attr of ['onclick', 'onmousedown', 'onmouseup', 'onpointerdown', ...INTERACTIVE_ATTRS]) {
+      if (el.hasAttribute(attr)) return false;
+    }
+    const cls = typeof el.className === 'string' ? el.className.toLowerCase() : '';
+    if (/(lightbox|gallery|spotlight|magnific|photoswipe|zoom)/.test(cls)) return false;
+    const name = fileName(el.href);
+    return IMAGE_EXT.test(name) && name === fileName(imgUrl);
+  }
+
+  function findInteractiveAncestor(el, imgUrl, e) {
     let current = el;
     let depth = 0;
     while (current && depth < 6) {
+      if (isSelfImageLink(current, imgUrl, e)) {
+        current = current.parentElement;
+        depth++;
+        continue;
+      }
       const reason = interactiveReason(current);
       if (reason) return { element: current, depth, reason };
       current = current.parentElement;
@@ -158,9 +189,13 @@
       });
     }
 
-    const ancestor = findInteractiveAncestor(target);
+    const ancestor = findInteractiveAncestor(target, imgInfo.url, e);
     if (ancestor) return verdict(false, `Yielded to interactive ancestor (${ancestor.reason}).`, { imgInfo, ancestor });
 
+    const selfLink = target.closest && target.closest('a[href]');
+    if (selfLink && isSelfImageLink(selfLink, imgInfo.url, e)) {
+      return verdict(true, 'Image wrapped in a link to the same file.', { imgInfo, selfLink: true, stopPropagation: true });
+    }
     return verdict(true, 'Plain image, nothing interactive around it.', { imgInfo });
   }
 
@@ -168,7 +203,27 @@
   window.__pictureframe_interactiveReason = interactiveReason;
   window.__pictureframe_getSettings = () => Object.assign({}, settings);
 
-  // 3. Document Click Handler (Bubble Phase)
+  // 3a. Self-image links are taken in the capture phase, before the page sees
+  // the click. Sites route link clicks themselves (GitHub's soft navigation
+  // runs after our bubble handler and ignores defaultPrevented), so cancelling
+  // late still navigated. The link only leads to the same picture, so no page
+  // behaviour is lost by going first.
+  window.addEventListener('click', function(e) {
+    if (e.button !== 0) return;
+    if (window.__pictureframe_isPicking && window.__pictureframe_isPicking()) return;
+    const target = e.target;
+    if (!target || !target.closest || !target.closest('a[href]')) return;
+    if (e.composedPath().some(node => node && node.id === 'pictureframe-root')) return;
+
+    const result = explainClick(target, e);
+    if (!result.open || !result.selfLink) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    openViewer(result.imgInfo);
+  }, true);
+
+  // 3b. Document Click Handler (Bubble Phase)
   document.addEventListener('click', function(e) {
     const path = e.composedPath();
     const isInsidePf = path.some(node => node && node.id === 'pictureframe-root');

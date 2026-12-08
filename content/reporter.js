@@ -184,6 +184,10 @@
   ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'dblclick', 'auxclick', 'touchstart', 'touchend']
     .forEach(type => window.addEventListener(type, swallow, { capture: true, passive: false }));
 
+  // content.js takes self-image-link clicks in the window capture phase too,
+  // and registers first; it asks this so a pick click is never stolen.
+  window.__pictureframe_isPicking = () => picking;
+
   window.addEventListener('click', (e) => {
     if (!picking || isOurs(e)) return;
     e.preventDefault();

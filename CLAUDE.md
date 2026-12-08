@@ -93,7 +93,7 @@ extractor.js  → window.__pictureframe_extractImageInfo(el)  → {url, title, n
 viewer.js     → window.__pictureframeViewer                 (singleton, constructed on load)
 content.js    → window.__pictureframe_explainClick(target, event) → {open, reason, imgInfo, ancestor}
                 window.__pictureframe_interactiveReason(el), window.__pictureframe_getSettings()
-reporter.js   → no exports; the misfire-report eyedropper (see below)
+reporter.js   → window.__pictureframe_isPicking()           (the misfire-report eyedropper, see below)
 ```
 
 `background.js` (service worker) owns four things content scripts cannot do:
@@ -149,6 +149,14 @@ decision *and a reason string*, so the reporter can reuse it verbatim:
      `LABEL`, …), ARIA `role`, inline `on*` attributes, `tabindex >= 0`, known
      lightbox data-attrs (`data-fancybox`, `data-pswp`, …), lightbox-ish class
      names, or `cursor: pointer` on a non-`IMG`. If found, **yield**.
+     Exception: an `<a>` whose href names the **same image file** as the
+     picture (`isSelfImageLink()` — GitHub wraps every README image in a link
+     to its blob page) is skipped, unless it has lightbox hooks or `on*`
+     attributes, or Ctrl/Cmd/Shift is held. Those clicks are taken in a
+     **window capture** listener instead of the bubble one: GitHub's soft
+     navigation runs after our bubble handler and ignores `defaultPrevented`,
+     so cancelling late still navigated. It skips while the reporter is
+     picking (`window.__pictureframe_isPicking()`, exported by `reporter.js`).
 
 The hover badge is a separate path: a throttled (40 ms) `mousemove` positions a
 26×26 button in the top-right corner of the *painted* image (`paintedRect()`

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6
+
+- A picture wrapped in a link to the same picture, as on GitHub README pages, now opens in Pictureframe on a plain click instead of following the link.
+- The corner button shows on those pictures too.
+- Ctrl, Cmd or Shift + click on such a picture still opens the link in a new tab or window.
+
 ## 1.0.5
 
 - The corner button shows only on pictures that a click would open, so it no longer covers links, app tiles or buttons.
