@@ -144,7 +144,7 @@
       case 'Alt': return e.altKey;
       case 'Shift': return e.shiftKey;
       case 'Ctrl': return e.ctrlKey || e.metaKey;
-      case 'None': return true;
+      case 'None': return false;   // no force key: every click is a plain click
       default: return e.altKey;
     }
   }
@@ -167,7 +167,7 @@
       return verdict(false, `Too small (${imgInfo.renderedWidth}×${imgInfo.renderedHeight} < 32×32).`, { imgInfo });
     }
 
-    if (modifierActive && settings.modifierKey !== 'None') {
+    if (modifierActive) {
       return verdict(true, `${settings.modifierKey} held.`, { imgInfo, stopPropagation: true });
     }
 
@@ -203,6 +203,12 @@
   window.__pictureframe_interactiveReason = interactiveReason;
   window.__pictureframe_getSettings = () => Object.assign({}, settings);
 
+  // The decision is taken here, before any page handler runs, and acted on in
+  // the bubble phase. A page handler can remove the clicked picture from its
+  // link mid-click (comic readers turning the page); asked afterwards, the
+  // detached <img> has no ancestors and looks like a plain image.
+  const clickVerdicts = new WeakMap();
+
   // 3a. Self-image links are taken in the capture phase, before the page sees
   // the click. Sites route link clicks themselves (GitHub's soft navigation
   // runs after our bubble handler and ignores defaultPrevented), so cancelling
@@ -211,11 +217,11 @@
   window.addEventListener('click', function(e) {
     if (e.button !== 0) return;
     if (window.__pictureframe_isPicking && window.__pictureframe_isPicking()) return;
-    const target = e.target;
-    if (!target || !target.closest || !target.closest('a[href]')) return;
+    if (!e.target || !e.target.closest) return;
     if (e.composedPath().some(node => node && node.id === 'pictureframe-root')) return;
 
-    const result = explainClick(target, e);
+    const result = explainClick(e.target, e);
+    clickVerdicts.set(e, result);
     if (!result.open || !result.selfLink) return;
 
     e.preventDefault();
@@ -225,12 +231,10 @@
 
   // 3b. Document Click Handler (Bubble Phase)
   document.addEventListener('click', function(e) {
-    const path = e.composedPath();
-    const isInsidePf = path.some(node => node && node.id === 'pictureframe-root');
-    if (isInsidePf) return;
-
-    const result = explainClick(e.target, e);
-    if (!result.open) return;
+    const result = clickVerdicts.get(e);
+    if (!result || !result.open) return;
+    // The page handled the click itself; only a held modifier overrides that.
+    if (e.defaultPrevented && !isModifierPressed(e)) return;
 
     e.preventDefault();
     if (result.stopPropagation) e.stopPropagation();

@@ -242,9 +242,26 @@
         <img src="icons/icon128.png" alt="Plain logo tile" style="flex: 1; min-width: 0; height: 160px; object-fit: contain;" />
       </div>
     </div>
+
+    <!-- Test 8: Comic reader: the page's own handler replaces the picture mid-click -->
+    <div class="card">
+      <span class="badge badge-link">Test 8 · Reader page turn</span>
+      <h3>Link that swaps the picture</h3>
+      <p>The link turns the page in place and removes the clicked picture while the click is still running. A plain click only changes the picture; Pictureframe stays closed, also with the modifier key set to None.</p>
+      <a href="#next" id="readerLink"><img src="icons/icon128.png" alt="Page 1" /></a>
+    </div>
   </div>
 
   <script>
+    let readerPage = 1;
+    document.getElementById('readerLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      const next = new Image();
+      next.src = readerPage % 2 ? 'icons/icon48.png' : 'icons/icon128.png';
+      next.alt = `Page ${++readerPage}`;
+      e.currentTarget.replaceChildren(next);
+    });
+
     const canvas = document.getElementById('testCanvas');
     if (canvas) {
       const ctx = canvas.getContext('2d');

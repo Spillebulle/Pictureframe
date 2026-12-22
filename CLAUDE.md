@@ -130,9 +130,13 @@ consumer, and whichever UI exposes it. Two keys are currently seeded but dead:
 
 ### Smart click detection (`content.js`)
 
-The document `click` handler runs in the **bubble** phase so page handlers go
-first, then asks `explainClick()` — a side-effect-free function that returns the
-decision *and a reason string*, so the reporter can reuse it verbatim:
+`explainClick()` is a side-effect-free function that returns the decision *and a
+reason string*, so the reporter can reuse it verbatim. It is asked in a **window
+capture** listener, before page handlers can change the DOM (a comic reader
+turning its page detaches the clicked `<img>` from its link, which then looks
+like a plain image). The document **bubble** handler acts on that stored
+verdict, after page handlers, and yields if one called `preventDefault()`.
+`modifierKey: 'None'` means there is no force key, not that one is always held.
 
 1. Skip anything inside `#pictureframe-root` (uses `composedPath()`, since the
    viewer is Shadow DOM).

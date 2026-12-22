@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.7
+
+- Clicking a page in an online comic reader turns the page without also opening Pictureframe.
+- Pictureframe decides what a click means before the page reacts to it, so pictures that change or disappear on a click no longer open by mistake.
+- With the modifier key set to None, Pictureframe again leaves alone the clicks a page handles itself.
+
 ## 1.0.6
 
 - A picture wrapped in a link to the same picture, as on GitHub README pages, now opens in Pictureframe on a plain click instead of following the link.
