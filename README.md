@@ -89,6 +89,21 @@ No account, no analytics, no server. Pictureframe only fetches the picture you a
 | [Lucide](https://lucide.dev), the icon geometry | Lucide Contributors | ISC |
 | [Photographs](https://unsplash.com) in the screenshots and `test.html` | Unsplash photographers | Unsplash Licence |
 
+## Smooth zoom
+
+Wheel, button and keyboard zoom ease toward the requested scale while keeping
+its anchor fixed. Fit and actual-size changes use a 320 ms ease-out transition.
+Dragging or changing orientation interrupts the animation immediately. The
+viewer's zoom speed and invert-zoom settings still apply, and animations respect
+`prefers-reduced-motion`.
+
+The animation is adapted from [BetterViewer](https://github.com/Ademking/BetterViewer);
+see `content/THIRD_PARTY_NOTICES.md` for its MIT license notice.
+
+Run `node tests/zoom.cjs` for dependency-free animation-controller checks. These
+use a simulated clock and DOM stubs; use `test.html` with the extension loaded
+for visual and site-interaction checks.
+
 ## Licence
 
 GNU General Public License v3.0. See [LICENSE](LICENSE).
